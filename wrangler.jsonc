@@ -1,0 +1,6 @@
+// The page is only files: "npx wrangler deploy" from this folder puts site/ on Cloudflare.
+{
+  "name": "look",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "site" }
+}

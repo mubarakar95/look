@@ -1,0 +1,15 @@
+name: release
+on: { push: { tags: ["v*"] } }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - run: test "v$(cat VERSION)" = "$GITHUB_REF_NAME"
+      - run: python3 tools/gate.py
+      - run: swift build -c release --product Check && SEED=1 .build/release/Check logic
+      - run: ./build.sh release
+      - run: gh release create "$GITHUB_REF_NAME" out/Look.dmg out/Look.dmg.sha256 --title "Look $(cat VERSION)" --notes-file CHANGES.md
+        env: { GH_TOKEN: "${{ github.token }}" }

@@ -1,0 +1,27 @@
+name: checks
+on: { push: { branches: [main] }, pull_request: }
+permissions: { contents: read }
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/gate.py && python3 -m unittest discover tools
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install playwright==1.61.0 && python3 tools/page.py
+  app:
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { part: [logic, eyes] } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift build -c release --product Check
+      - name: Three random rounds at once
+        run: |
+          pids=""; for s in 1 2 3; do SEED=$s .build/release/Check ${{ matrix.part }} > $s.txt 2>/dev/null & pids="$pids $!"; done
+          bad=0; for p in $pids; do wait $p || bad=1; done; cat 1.txt 2.txt 3.txt; exit $bad
