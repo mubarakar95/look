@@ -44,7 +44,7 @@ public final class EyeReader {
             let wide = max(along.max()! - along.min()!, 1), tall = across.max()! - across.min()!, mid = (along.max()! + along.min()!) / 2; open += tall / wide / 2
             // cut out the eye at one fixed size, tied to the distance between the eyes
             let step = gap * 0.7 / Double(Self.w); var cut: [Float] = []
-            for y in 0..<Self.h { for x in 0..<Self.w { let u = mid + (Double(x) - Double(Self.w - 1) / 2) * step, v = (Double(y) - Double(Self.h - 1) / 2) * step; let q = step / 4; var s: Float = 0; for (a, b) in [(-q, -q), (q, -q), (-q, q), (q, q)] { s += grey.at(c.0 + (u + a) * ux - (v + b) * uy, c.1 + (u + a) * uy + (v + b) * ux) }; cut.append(s / 4) } }
+            for y in 0..<Self.h { for x in 0..<Self.w { let u = mid + (Double(x) - Double(Self.w - 1) / 2) * step, v = (Double(y) - Double(Self.h - 1) / 2) * step; let q = step / 4; var s: Float = 0; for k in 0..<4 { let a: Double = u + (k % 2 == 0 ? -q : q), b: Double = v + (k < 2 ? -q : q), px: Double = c.0 + a * ux - b * uy, py: Double = c.1 + a * uy + b * ux; s += grey.at(px, py) }; cut.append(s / 4) } }
             let mean = cut.reduce(0, +) / Float(cut.count), sd = max((cut.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Float(cut.count)).squareRoot(), 4); patch += cut.map { ($0 - mean) / sd }
             // where the dark centre sits inside the eye
             var sx = 0.0, sy = 0.0, s = 0.0; for y in 6..<Self.h - 6 { for x in 7..<Self.w - 7 { let k = Double(max(0, -patch[patch.count - cut.count + y * Self.w + x] - 0.9)); s += k; sx += k * Double(x); sy += k * Double(y) } }
@@ -54,7 +54,7 @@ public final class EyeReader {
         let n = middle(points(nose)), m = middle(points(lips)), c = ((centres[0].0 + centres[1].0) / 2, (centres[0].1 + centres[1].1) / 2)
         func turn(_ p: (Double, Double)) -> (Double, Double) { (((p.0 - c.0) * ux + (p.1 - c.1) * uy) / gap, (-(p.0 - c.0) * uy + (p.1 - c.1) * ux) / gap) }
         // the middle of the face, from the eyes to the mouth: the nose slides across it when the head turns
-        var front: [Float] = []; let step = gap * 1.5 / 24, q = step / 4; for y in 0..<18 { for x in 0..<24 { let u = (Double(x) - 11.5) * step, v = gap * 0.12 + Double(y) * step; var s: Float = 0; for (a, b) in [(-q, -q), (q, -q), (-q, q), (q, q)] { s += grey.at(c.0 + (u + a) * ux - (v + b) * uy, c.1 + (u + a) * uy + (v + b) * ux) }; front.append(s / 4) } }
+        var front: [Float] = []; let step = gap * 1.5 / 24, q = step / 4; for y in 0..<18 { for x in 0..<24 { let u = (Double(x) - 11.5) * step, v = gap * 0.12 + Double(y) * step; var s: Float = 0; for k in 0..<4 { let a: Double = u + (k % 2 == 0 ? -q : q), b: Double = v + (k < 2 ? -q : q), px: Double = c.0 + a * ux - b * uy, py: Double = c.1 + a * uy + b * ux; s += grey.at(px, py) }; front.append(s / 4) } }
         let mean = front.reduce(0, +) / Float(front.count), sd = max((front.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Float(front.count)).squareRoot(), 4); front = front.map { ($0 - mean) / sd }
         shape += [turn(n).0 * 2, turn(n).1 * 2, turn(m).0 * 2, turn(m).1]
         return EyeSample(patch: patch, face: front, shape: shape, open: open, faceWidth: gap / size.width, head: Head(x: -(c.0 - size.width / 2) / gap * 6.3, y: (c.1 - size.height / 2) / gap * 6.3, gap: gap / size.width, ux: ux, uy: uy))
