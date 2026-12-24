@@ -30,6 +30,27 @@ public final class EyeReader {
     public func read(_ image: CGImage, _ grey: Grey) -> EyeSample? { try? VNImageRequestHandler(cgImage: image).perform([request]); return take(grey) }
     public func read(_ buffer: CVPixelBuffer, _ grey: Grey) -> EyeSample? { try? sequence.perform([request], on: buffer); return take(grey) }
 
+    /// Cuts a small upright picture out of a tilted face. Each point is the average of four. In small steps, because older Swift compilers give up on long sums.
+    private static func crop(_ grey: Grey, _ c: (Double, Double), _ ux: Double, _ uy: Double, step: Double, w: Int, h: Int, left: Double, top: Double) -> [Float] {
+        var out: [Float] = []; out.reserveCapacity(w * h); let q: Double = step / 4
+        for y in 0..<h {
+            let v: Double = top + Double(y) * step
+            for x in 0..<w {
+                let u: Double = left + Double(x) * step
+                var sum: Float = 0
+                for k in 0..<4 {
+                    let a: Double = k % 2 == 0 ? u - q : u + q
+                    let b: Double = k < 2 ? v - q : v + q
+                    let px: Double = c.0 + a * ux - b * uy
+                    let py: Double = c.1 + a * uy + b * ux
+                    sum += grey.at(px, py)
+                }
+                out.append(sum / 4)
+            }
+        }
+        return out
+    }
+
     private func take(_ grey: Grey) -> EyeSample? {
         guard let face = request.results?.max(by: { $0.boundingBox.width < $1.boundingBox.width }), let marks = face.landmarks, let a = marks.leftEye, let b = marks.rightEye, let nose = marks.noseCrest ?? marks.nose, let lips = marks.outerLips else { return nil }
         let size = CGSize(width: grey.width, height: grey.height)
@@ -43,8 +64,7 @@ public final class EyeReader {
             let along = eye.map { ($0.0 - c.0) * ux + ($0.1 - c.1) * uy }, across = eye.map { -($0.0 - c.0) * uy + ($0.1 - c.1) * ux }
             let wide = max(along.max()! - along.min()!, 1), tall = across.max()! - across.min()!, mid = (along.max()! + along.min()!) / 2; open += tall / wide / 2
             // cut out the eye at one fixed size, tied to the distance between the eyes
-            let step = gap * 0.7 / Double(Self.w); var cut: [Float] = []
-            for y in 0..<Self.h { for x in 0..<Self.w { let u = mid + (Double(x) - Double(Self.w - 1) / 2) * step, v = (Double(y) - Double(Self.h - 1) / 2) * step; let q = step / 4; var s: Float = 0; for k in 0..<4 { let a: Double = u + (k % 2 == 0 ? -q : q), b: Double = v + (k < 2 ? -q : q), px: Double = c.0 + a * ux - b * uy, py: Double = c.1 + a * uy + b * ux; s += grey.at(px, py) }; cut.append(s / 4) } }
+            let step: Double = gap * 0.7 / Double(Self.w), cut: [Float] = Self.crop(grey, c, ux, uy, step: step, w: Self.w, h: Self.h, left: mid - Double(Self.w - 1) / 2 * step, top: -Double(Self.h - 1) / 2 * step)
             let mean = cut.reduce(0, +) / Float(cut.count), sd = max((cut.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Float(cut.count)).squareRoot(), 4); patch += cut.map { ($0 - mean) / sd }
             // where the dark centre sits inside the eye
             var sx = 0.0, sy = 0.0, s = 0.0; for y in 6..<Self.h - 6 { for x in 7..<Self.w - 7 { let k = Double(max(0, -patch[patch.count - cut.count + y * Self.w + x] - 0.9)); s += k; sx += k * Double(x); sy += k * Double(y) } }
@@ -54,7 +74,7 @@ public final class EyeReader {
         let n = middle(points(nose)), m = middle(points(lips)), c = ((centres[0].0 + centres[1].0) / 2, (centres[0].1 + centres[1].1) / 2)
         func turn(_ p: (Double, Double)) -> (Double, Double) { (((p.0 - c.0) * ux + (p.1 - c.1) * uy) / gap, (-(p.0 - c.0) * uy + (p.1 - c.1) * ux) / gap) }
         // the middle of the face, from the eyes to the mouth: the nose slides across it when the head turns
-        var front: [Float] = []; let step = gap * 1.5 / 24, q = step / 4; for y in 0..<18 { for x in 0..<24 { let u = (Double(x) - 11.5) * step, v = gap * 0.12 + Double(y) * step; var s: Float = 0; for k in 0..<4 { let a: Double = u + (k % 2 == 0 ? -q : q), b: Double = v + (k < 2 ? -q : q), px: Double = c.0 + a * ux - b * uy, py: Double = c.1 + a * uy + b * ux; s += grey.at(px, py) }; front.append(s / 4) } }
+        let step: Double = gap * 1.5 / 24; var front: [Float] = Self.crop(grey, c, ux, uy, step: step, w: 24, h: 18, left: -11.5 * step, top: gap * 0.12)
         let mean = front.reduce(0, +) / Float(front.count), sd = max((front.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Float(front.count)).squareRoot(), 4); front = front.map { ($0 - mean) / sd }
         shape += [turn(n).0 * 2, turn(n).1 * 2, turn(m).0 * 2, turn(m).1]
         return EyeSample(patch: patch, face: front, shape: shape, open: open, faceWidth: gap / size.width, head: Head(x: -(c.0 - size.width / 2) / gap * 6.3, y: (c.1 - size.height / 2) / gap * 6.3, gap: gap / size.width, ux: ux, uy: uy))
