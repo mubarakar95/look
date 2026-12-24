@@ -35,7 +35,8 @@ public struct Steer { public static let gain = 4.5      // centimetres on the sc
             if eye.far(look) > far { if away == nil { away = t }; if t - away! > 0.15 { clear(); return calm } } else { away = nil }
             var dx = (h.x - from.x) * Self.gain, dy = (h.y - from.y) * Self.gain; let d = hypot(dx, dy); if d > far { dx *= far / d; dy *= far / d; from = Spot(h.x - dx / Self.gain, h.y - dy / Self.gain) }      // at the end of its reach, turning back works at once
             return Spot(min(max(look.x + dx, 0), size.width), min(max(look.y + dy, 0), size.height)) }
-        if calm.far(look) > 1.2 { from = h; since = t }; look = calm; if t - since < 0.3 || (t - since < 1 && h.far(slow) > 0.12) { from = h; return calm }      // looking somewhere new usually turns the head too, and that is not steering
+        // one odd reading is not a look somewhere else: it has to stay there for a moment
+        if calm.far(look) > 1.2 { if look.x > -50 { if away == nil { away = t }; if t - away! < 0.12 { return look } }; away = nil; from = h; since = t } else { away = nil }; look = calm; if t - since < 0.3 || (t - since < 1 && h.far(slow) > 0.12) { from = h; return calm }      // looking somewhere new usually turns the head too, and that is not steering
         from = Spot(from.x + (h.x - from.x) * 0.01, from.y + (h.y - from.y) * 0.01); let d = h.far(from); if d > 0.22 { on = true; away = nil; eye = calm; from = Spot(from.x + (h.x - from.x) * 0.22 / d, from.y + (h.y - from.y) * 0.22 / d) }
         return calm
     }
