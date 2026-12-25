@@ -41,7 +41,7 @@ def open_page(name, w, h, chrome=(), demo=False, flat=None, **how):
             if right["head"] < 7 or right["eyes"] > 3: bad.append(f"the demo does not show the difference: {right}")
         elif how.get("java_script_enabled", True):
             # the small print must not hide the eyes behind it, and the demo's screen must fit
-            if not g.evaluate("getComputedStyle(document.querySelector('#foot')).backgroundColor").startswith("rgba") and not flat: bad.append("the footer hides the eyes")
+            if not g.evaluate("getComputedStyle(document.querySelector('#foot')).backgroundColor").startswith("rgba") and not g.evaluate("document.documentElement.classList.contains('flat')"): bad.append("the footer hides the eyes")
             if g.evaluate("(() => { const r = document.querySelector('.lid3').getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; })()"): bad.append("the demo's screen is cut off")
             # the three parts of the story, one after another, each readable while its button does what the words say
             for at, words, state in ((.12, "Your eyes get close", ".near"), (.56, "Your head finishes", ".on"), (.88, "A long blink presses", ".down")):

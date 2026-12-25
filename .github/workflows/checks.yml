@@ -24,5 +24,5 @@ jobs:
       - run: swift build -c release
       - name: Three random rounds of each test at once
         run: |
-          pids=""; for p in logic eyes; do for s in 1 2 3; do SEED=$s .build/release/Check $p > $p$s.txt 2>/dev/null & pids="$pids $!"; done; done
+          pids=""; for p in logic keys eyes; do for s in 1 2 3; do SEED=$s .build/release/Check $p > $p$s.txt 2>/dev/null & pids="$pids $!"; done; done
           bad=0; for p in $pids; do wait $p || bad=1; done; cat *.txt; exit $bad

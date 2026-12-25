@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import AVFoundation
+import Carbon.HIToolbox
 import GazeCore
 
 /// Finds the buttons on the screen and presses them, through the same Mac feature that screen readers use.
@@ -44,7 +45,17 @@ final class Hands {
         queue.async { if let e { var names: CFArray?; AXUIElementCopyActionNames(e, &names); if ((names as? [String]) ?? []).contains(kAXPressAction), [.success, .cannotComplete].contains(AXUIElementPerformAction(e, kAXPressAction as CFString)) { return } }
             DispatchQueue.main.async { for k in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { self.post(CGEvent(mouseEventSource: nil, mouseType: k, mouseCursorPosition: c, mouseButton: .left)) } } }
     }
-    func insert(_ text: String) { for c in text { let u = Array(String(c).utf16); for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down); e?.flags = []; e?.keyboardSetUnicodeString(stringLength: u.count, unicodeString: u); post(e) } } }
+    func insert(_ text: String) { for c in text { if c == "\n" { tap(36, .maskShift); continue }; let u = Array(String(c).utf16); for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down); e?.flags = []; e?.keyboardSetUnicodeString(stringLength: u.count, unicodeString: u); post(e) } } }
+    private func tap(_ code: CGKeyCode, _ flags: CGEventFlags = []) { for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down); e?.flags = flags; post(e) } }
+    /// Where a letter sits on this person's own keyboard, so that ⌘A is never ⌘Q on a French one.
+    static func code(_ c: Character) -> CGKeyCode? {
+        guard let s = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(), let raw = TISGetInputSourceProperty(s, kTISPropertyUnicodeKeyLayoutData) else { return nil }; let data = Unmanaged<CFData>.fromOpaque(raw).takeUnretainedValue() as Data
+        return data.withUnsafeBytes { b in guard let p = b.bindMemory(to: UCKeyboardLayout.self).baseAddress else { return nil }; for k in UInt16(0)..<52 { var dead: UInt32 = 0, n = 0, u = [UniChar](repeating: 0, count: 4); if UCKeyTranslate(p, k, UInt16(kUCKeyActionDisplay), 0, UInt32(LMGetKbdType()), OptionBits(kUCKeyTranslateNoDeadKeysBit), &dead, 4, &n, &u) == noErr, n == 1, String(utf16CodeUnits: u, count: 1) == String(c) { return k } }; return nil } }
+    /// One of the Mac keys, sent to the app in front.
+    func key(_ name: String) {
+        let shift = name.hasPrefix("shift "), n = shift ? String(name.dropFirst(6)) : name, plain: [String: CGKeyCode] = ["esc": 53, "tab": 48, "space": 49, "return": 36, "delete": 51, "left": 123, "right": 124, "down": 125, "up": 126, "pageup": 116, "pagedown": 121], more: CGEventFlags = shift ? .maskShift : []
+        if let c = plain[n] { return tap(c, more) }; if n == "home" || n == "end" { return tap(n == "home" ? 123 : 124, more.union(.maskCommand)) }
+        let letter: [String: Character] = ["undo": "z", "redo": "z", "all": "a", "cut": "x", "copy": "c", "paste": "v", "save": "s", "find": "f"]; if let l = letter[n], let c = Self.code(l) { tap(c, n == "redo" ? [.maskCommand, .maskShift] : .maskCommand) } }
     func scroll(_ way: Int) { let e = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(way * 420), wheel2: 0, wheel3: 0); e?.location = CGPoint(x: screen.midX, y: screen.midY); post(e) }
     func speak(_ t: String) { voice.stopSpeaking(at: .immediate); voice.speak(AVSpeechUtterance(string: t)) }
 }

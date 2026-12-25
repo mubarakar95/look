@@ -10,15 +10,21 @@ A laptop camera can only tell roughly where you look, often one to two centimetr
 2. **Your head finishes.** Buttons pull the crosshair in like magnets, and the caught one shows its name. If it is the wrong one, keep looking and turn your head a little towards the right one. The camera sees your nose far more steadily than your eyes. You can turn this off.
 3. **A long blink presses.** A tap on the Option key does the same. Reading and ordinary blinks press nothing, and buttons like Delete, Send and Buy ask again first.
 
-It also types: large keys, with word help that works out what you meant. Each press teaches it where you were really looking.
+It also types: large keys, with word help that works out what you meant. When it changes a word it says so, and Delete brings yours back. There are pages for numbers and signs, smileys, a whole keyboard, and Mac keys such as copy, paste, undo and the arrows. Each press teaches it where you were really looking.
 
 ![The full-screen keyboard with the text "Please call my si" and three suggested words](docs/type.webp)
+
+**The eye at the edge.** Look at the eye on the right edge of the screen and it opens: Scroll up, Type, Mac keys, Scroll down, and Pause in the middle. Paused, its lid is shut and nothing is pressed.
+
+![The open eye with Type lit up in orange](docs/dial.webp)
 
 ## Install
 
 1. Download `Look.dmg` from the [latest release](https://github.com/mubarakar95/look/releases/latest) and drag Look into Applications.
 2. Open it. macOS will say it can't check the app, because it isn't registered with Apple yet. Go to System Settings, Privacy & Security, scroll down and choose Open Anyway.
-3. Allow the camera and Accessibility, which lets Look press and type. Then follow the red dot for two minutes.
+3. Allow the camera and Accessibility, which lets Look press and type. Then follow the red dot for two minutes. Four small tasks show you how to press, scroll and pause, where nothing real can be pressed.
+
+![The first screen of the practice: two eyes inside an oval that shows how well the camera sees you, and the four parts to come](docs/guide.webp)
 
 Press Esc to stop at any time. The mouse always works too.
 
@@ -67,22 +73,27 @@ More places to practise help most. With the first network, going from 16 to 280 
 
 ### Made-up gaze
 
-A computer-made person tries small buttons, 600 times for each number. No wrong button was pressed; the rest gave up or were asked again.
+A computer-made person tries small buttons, 1,200 times for each number. No wrong button was pressed; the rest gave up or were asked again.
 
 | Buttons | Eyes miss by | Magnet only | Magnet and head turn |
 |---|---|---|---|
 | Row of 9 small ones | 1.5 cm | 94% | 100% |
-| 40 crowded small ones | 1.5 cm | 86% | 99% |
-| 40 crowded small ones | 2.4 cm | 79% | 99% |
+| 40 crowded small ones | 1.5 cm | 88% | 99% |
+| 40 crowded small ones | 2.4 cm | 78% | 99% |
 | 120 tiny ones in a block | 3.5 cm | not measured | 100% |
 
 The nose wobble in this test (0.044 cm a picture) was measured on one real person. Everything else about the person is assumed: a quarter-second reaction time, a slow head, and patience.
 
-Typing: 99%, 94% and 89% of letters right at misses of 1.5, 2.4 and 3 cm, about 42 letters a minute.
+Typing with the big letters: 98%, 88% and 86% of letters right at misses of 1.5, 2.4 and 3 cm, about 40 letters a minute.
+
+The other pages have no word help, so the eyes and a head turn have to find the exact key. At a miss of 1.5 to 2.4 cm that worked in about 9 of 10 tries. With eyes only, the dial goes wrong in about a quarter of tries at 2.4 cm.
+
+Word help put 76 of 80 common slips right and left all 1,298 names on the Mac's own list alone. English only.
 
 ### What is not proven
 
 - Head steering has not been tried in a study with real people.
+- The dial, the keyboard pages and the guide have only been tried with a drawn face and made-up gaze.
 - After moving to a new seat it gets worse. Practise again.
 - It can only press buttons that apps report to macOS.
 - It is not a medical device, and nobody should depend on it alone.
@@ -99,7 +110,7 @@ A tag such as `v0.5.0` builds the app, runs the gate and the tests, and publishe
 ./build.sh
 ```
 
-`./build.sh release` also makes `out/Look.dmg`. Tests: `swift run -c release Check logic`, `Check eyes`, `Check person`, `out/Look.app/Contents/MacOS/Look --rehearse` for the whole app with a drawn face, and `python3 tools/page.py` for the page. `Check replay` scores your own saved practices.
+`./build.sh release` also makes `out/Look.dmg`. Tests: `swift run -c release Check logic`, `Check keys`, `Check eyes`, `Check person`, `out/Look.app/Contents/MacOS/Look --rehearse` for the whole app with a drawn face, and `python3 tools/page.py` for the page. `Check replay` scores your own saved practices.
 
 ## Licence
 
