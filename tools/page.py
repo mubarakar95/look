@@ -40,11 +40,14 @@ def open_page(name, w, h, chrome=(), demo=False, flat=None, **how):
             print("the demo, right of 8:", right)
             if right["head"] < 7 or right["eyes"] > 3: bad.append(f"the demo does not show the difference: {right}")
         elif how.get("java_script_enabled", True):
+            # the small print must not hide the eyes behind it, and the demo's screen must fit
+            if not g.evaluate("getComputedStyle(document.querySelector('#foot')).backgroundColor").startswith("rgba") and not flat: bad.append("the footer hides the eyes")
+            if g.evaluate("(() => { const r = document.querySelector('.lid3').getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; })()"): bad.append("the demo's screen is cut off")
             # the three parts of the story, one after another, each readable while its button does what the words say
             for at, words, state in ((.12, "Your eyes get close", ".near"), (.56, "Your head finishes", ".on"), (.88, "A long blink presses", ".down")):
-                g.evaluate(f"(() => {{ const s = document.querySelector('#how'); scrollTo({{ top: s.offsetTop + (s.offsetHeight - innerHeight) * {at}, behavior: 'instant' }}); }})()"); g.wait_for_timeout(500)
-                if g.evaluate("t => +getComputedStyle([...document.querySelectorAll('.part')].find(p => p.textContent.includes(t))).opacity", words) < .95: bad.append(f"can't read: {words}")
-                if not g.locator(f"#slab {state}").count(): bad.append(f"no {state} button while telling: {words}")
+                g.evaluate(f"(() => {{ const s = document.querySelector('#how'); scrollTo({{ top: s.offsetTop + (s.offsetHeight - innerHeight) * {at}, behavior: 'instant' }}); }})()")
+                try: g.wait_for_function("([t, s]) => +getComputedStyle([...document.querySelectorAll('.part')].find(p => p.textContent.includes(t))).opacity > .95 && document.querySelector('#slab ' + s)", arg=[words, state], timeout=5000)
+                except Exception: bad.append(f"the story is wrong while telling: {words}")
             g.locator("#typer").scroll_into_view_if_needed(); g.wait_for_timeout(300)
             if g.locator("#keys .k").count() != 33: bad.append("the keyboard is not whole")
         else:

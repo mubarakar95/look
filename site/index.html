@@ -38,18 +38,21 @@
   </div>
 </section>
 
-<section class="band coral" id="try">
-  <div class="head"><h2>Eyes alone miss small buttons. Feel it, then fix it.</h2><p>Your pointer plays your eyes here. A laptop camera reads them one to two centimetres wrong, so the crosshair lands next to where you look.</p></div>
-  <div class="demo">
-    <div class="modes" role="radiogroup" aria-label="How Look points"><label><input type="radio" name="mode" value="eyes"><span>Eyes only</span></label><label><input type="radio" name="mode" value="magnet"><span>With the magnet</span></label><label><input type="radio" name="mode" value="head" checked><span>Magnet and head turn</span></label></div>
-    <div class="desk" id="desk" role="img" aria-label="A small mail window. A red crosshair follows your pointer with a miss, and snaps to buttons when the magnet is on.">
-      <div class="win" aria-hidden="true"><div class="bar"><i></i><i></i><i></i><div class="tools" id="tools"></div></div><div class="mail" id="mail"></div></div>
-      <svg class="cross" id="cross" viewBox="-40 -40 80 80" aria-hidden="true"><g fill="none"><path stroke="#fff" stroke-width="8" d="M0-15A15 15 0 1 1 0 15 15 15 0 1 1 0-15M-24 0h13M24 0H11M0-24v13M0 24V11"/><path stroke="#d9421f" stroke-width="3.5" d="M0-15A15 15 0 1 1 0 15 15 15 0 1 1 0-15M-24 0h13M24 0H11M0-24v13M0 24V11"/></g></svg>
-      <div class="tag" id="tag" aria-hidden="true"></div>
-    </div>
-    <div class="play"><svg class="pair" id="pair" viewBox="0 0 124 60" aria-hidden="true"><g class="eye" data-x="30" data-y="30"><circle cx="30" cy="30" r="29" fill="#fff"/><g class="pupil"><circle cx="30" cy="30" r="13" fill="#0d3138"/></g></g><g class="eye" data-x="94" data-y="30"><circle cx="94" cy="30" r="29" fill="#fff"/><g class="pupil"><circle cx="94" cy="30" r="13" fill="#0d3138"/></g></g></svg><p id="ask">Look at <b>Archive</b>, then blink.</p><button class="button dark" id="blink" type="button">Blink</button><p id="score" role="status">Clicking on the picture blinks too.</p></div>
-    <p class="fine">A simplified drawing of what the app does. It does not use your camera.</p>
+<section class="try" id="try">
+  <div class="lead"><h2>Eyes alone miss small buttons. Feel it, then fix it.</h2><p>Your pointer or finger plays your eyes here. A laptop camera reads them one to two centimetres wrong, so the crosshair lands next to where you look.</p></div>
+  <div class="modes" role="radiogroup" aria-label="How Look points">
+    <label><input type="radio" name="mode" value="eyes"><span><b>Eyes only</b><small>The crosshair lands beside where you look.</small><i data-tally="eyes"></i></span></label>
+    <label><input type="radio" name="mode" value="magnet"><span><b>With the magnet</b><small>The nearest button pulls it in. Often the wrong one.</small><i data-tally="magnet"></i></span></label>
+    <label><input type="radio" name="mode" value="head" checked><span><b>Magnet and head turn</b><small>A small turn closes the last gap.</small><i data-tally="head"></i></span></label>
   </div>
+  <div class="mac">
+    <div class="sit" id="sit"><svg class="pair" id="pair" viewBox="0 0 124 60" aria-hidden="true"><g class="eye" data-x="30" data-y="30"><circle cx="30" cy="30" r="29" fill="#fff"/><g class="pupil"><circle cx="30" cy="30" r="13" fill="#0d3138"/></g></g><g class="eye" data-x="94" data-y="30"><circle cx="94" cy="30" r="29" fill="#fff"/><g class="pupil"><circle cx="94" cy="30" r="13" fill="#0d3138"/></g></g></svg></div>
+    <div class="lid3"><u></u><div class="desk" id="desk" role="img" aria-label="A small mail window. A crosshair follows your pointer with a miss, and closes around buttons when the magnet is on.">
+      <div aria-hidden="true"><div class="bar"><div class="tools" id="tools"></div></div><div class="mail" id="mail"></div></div>
+      <div class="cross" id="cross" aria-hidden="true"></div><div class="tag" id="tag" aria-hidden="true"></div>
+    </div></div><div class="base" aria-hidden="true"></div>
+  </div>
+  <div class="play"><p id="ask">Look at <b>Archive</b>, then blink.</p><button class="button" id="blink" type="button">Blink</button><p id="score" role="status">Clicking on the screen blinks too.</p><p class="fine">A simplified drawing of what the app does. It does not use your camera.</p></div>
 </section>
 
 <section class="band mint typing">
@@ -72,5 +75,5 @@
   <div class="peek" id="peek"></div>
 </section>
 </main>
-<footer class="band foot" id="foot"><p>Made by <a href="https://github.com/mubarakar95">Mubarak Abdul Rahim</a>. The code is free to use under the MIT licence. The trained eye network is for non-commercial use only, because it learned from the <a href="https://www.collaborative-ai.org/research/datasets/MPIIFaceGaze/">MPIIFaceGaze</a> photos (CC BY-NC-SA 4.0).</p></footer>
+<footer class="foot" id="foot"><p>Made by <a href="https://github.com/mubarakar95">Mubarak Abdul Rahim</a>. The code is free to use under the MIT licence. The trained eye network is for non-commercial use only, because it learned from the <a href="https://www.collaborative-ai.org/research/datasets/MPIIFaceGaze/">MPIIFaceGaze</a> photos (CC BY-NC-SA 4.0).</p></footer>
 <script type="module" src="main.js"></script>
