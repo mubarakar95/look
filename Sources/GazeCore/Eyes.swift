@@ -51,6 +51,13 @@ public final class EyeReader {
         return out
     }
 
+    /// Evens out light and contrast, so a dark room and a bright one look alike.
+    private static func even(_ p: [Float]) -> [Float] {
+        let n = Float(p.count); var sum: Float = 0; for v in p { sum += v }
+        let mean: Float = sum / n; var spread: Float = 0; for v in p { let d: Float = v - mean; spread += d * d }
+        let sd: Float = max((spread / n).squareRoot(), 4); return p.map { (v: Float) -> Float in (v - mean) / sd }
+    }
+
     private func take(_ grey: Grey) -> EyeSample? {
         guard let face = request.results?.max(by: { $0.boundingBox.width < $1.boundingBox.width }), let marks = face.landmarks, let a = marks.leftEye, let b = marks.rightEye, let nose = marks.noseCrest ?? marks.nose, let lips = marks.outerLips else { return nil }
         let size = CGSize(width: grey.width, height: grey.height)
@@ -65,7 +72,7 @@ public final class EyeReader {
             let wide = max(along.max()! - along.min()!, 1), tall = across.max()! - across.min()!, mid = (along.max()! + along.min()!) / 2; open += tall / wide / 2
             // cut out the eye at one fixed size, tied to the distance between the eyes
             let step: Double = gap * 0.7 / Double(Self.w), cut: [Float] = Self.crop(grey, c, ux, uy, step: step, w: Self.w, h: Self.h, left: mid - Double(Self.w - 1) / 2 * step, top: -Double(Self.h - 1) / 2 * step)
-            let mean = cut.reduce(0, +) / Float(cut.count), sd = max((cut.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Float(cut.count)).squareRoot(), 4); patch += cut.map { ($0 - mean) / sd }
+            patch += Self.even(cut)
             // where the dark centre sits inside the eye
             var sx = 0.0, sy = 0.0, s = 0.0; for y in 6..<Self.h - 6 { for x in 7..<Self.w - 7 { let k = Double(max(0, -patch[patch.count - cut.count + y * Self.w + x] - 0.9)); s += k; sx += k * Double(x); sy += k * Double(y) } }
             let p = (i == 0 ? marks.leftPupil : marks.rightPupil).map { middle(points($0)) } ?? c
@@ -75,7 +82,7 @@ public final class EyeReader {
         func turn(_ p: (Double, Double)) -> (Double, Double) { (((p.0 - c.0) * ux + (p.1 - c.1) * uy) / gap, (-(p.0 - c.0) * uy + (p.1 - c.1) * ux) / gap) }
         // the middle of the face, from the eyes to the mouth: the nose slides across it when the head turns
         let step: Double = gap * 1.5 / 24; var front: [Float] = Self.crop(grey, c, ux, uy, step: step, w: 24, h: 18, left: -11.5 * step, top: gap * 0.12)
-        let mean = front.reduce(0, +) / Float(front.count), sd = max((front.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Float(front.count)).squareRoot(), 4); front = front.map { ($0 - mean) / sd }
+        front = Self.even(front)
         shape += [turn(n).0 * 2, turn(n).1 * 2, turn(m).0 * 2, turn(m).1]
         return EyeSample(patch: patch, face: front, shape: shape, open: open, faceWidth: gap / size.width, head: Head(x: -(c.0 - size.width / 2) / gap * 6.3, y: (c.1 - size.height / 2) / gap * 6.3, gap: gap / size.width, ux: ux, uy: uy))
     }

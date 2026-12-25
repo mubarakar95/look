@@ -8,6 +8,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: test "v$(cat VERSION)" = "$GITHUB_REF_NAME"
+      - name: Use the newest Xcode on this machine
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)" && swift --version
       - run: python3 tools/gate.py
       - run: swift build -c release --product Check && SEED=1 .build/release/Check logic
       - run: ./build.sh release

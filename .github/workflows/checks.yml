@@ -19,7 +19,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
-      - run: swift build -c release --product Check
+      - name: Use the newest Xcode on this machine
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)" && swift --version
+      - run: swift build -c release
       - name: Three random rounds of each test at once
         run: |
           pids=""; for p in logic eyes; do for s in 1 2 3; do SEED=$s .build/release/Check $p > $p$s.txt 2>/dev/null & pids="$pids $!"; done; done
