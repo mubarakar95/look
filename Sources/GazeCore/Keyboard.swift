@@ -45,7 +45,8 @@ extension Pilot {
         switch page {
         case .letters: for (j, l) in ["q w e r t y u i o p", "a s d f g h j k l '", "z x c v b n m . , ?"].enumerated() { row(y + Double(j) * r, r, line(l)) }
             row(y + 3 * r, r, [("shift", "Shift", 1.2), ("page:numbers", "123", 1.2), ("space", "space", 2.8), ("delete", "Delete", 2.6), ("done", "Done", 2.2)])
-        case .numbers: for (j, l) in (shift == 0 ? ["1 2 3 4 5 6 7 8 9 0", "@ # $ % & * + - = /", "( ) : ; ! ? ' \" , ."] : ["[ ] { } < > ^ _ | ~", "€ £ ₹ ¥ ° • × ÷ ± \\", "` « » ¿ ¡ § © ® ™ …"]).enumerated() { row(y + Double(j) * r, r, signs(l)) }
+        case .numbers: let rows: [String] = shift == 0 ? ["1 2 3 4 5 6 7 8 9 0", "@ # $ % & * + - = /", "( ) : ; ! ? ' \" , ."] : ["[ ] { } < > ^ _ | ~", "€ £ ₹ ¥ ° • × ÷ ± \\", "` « » ¿ ¡ § © ® ™ …"]
+            for j in rows.indices { row(y + Double(j) * r, r, signs(rows[j])) }
             row(y + 3 * r, r, [("signs", shift == 0 ? "More signs" : "Numbers", 1.4)] + more + [("space", "space", 2.3), ("return", "New line", 1.5), ("delete", "Delete", 1.7), ("done", "Done", 1.8)])
         case .smileys: for (j, l) in ["😀 😂 😊 😍 😘 🤗 🤔 😴", "😢 😡 😱 🤒 👍 👎 👋 🙏", "❤️ 🎉 🔥 ⭐️ ☕️ 🍽️ 🏠 🚗"].enumerated() { row(y + Double(j) * r, r, signs(l)) }
             row(y + 3 * r, r, more + [("page:numbers", "123", 1.3), ("space", "space", 3), ("delete", "Delete", 2.2), ("done", "Done", 2.2)])
