@@ -40,8 +40,8 @@ final class DotsView: NSView {
     /// The dot. A ring of lashes closes in on it, which pulls the eyes to its middle.
     private func dot(_ c: CGPoint) { let r = 15 + 34 * (1 - shrink); Draw.disc(c, r + 7, Ink.coral.withAlphaComponent(0.15)); for i in 0..<24 { let a = Double(i) / 24 * 2 * .pi, e = r + 5 + 13 * (1 - shrink) + Double(i % 2) * 4; Draw.line([CGPoint(x: c.x + cos(a) * r, y: c.y + sin(a) * r), CGPoint(x: c.x + cos(a) * e, y: c.y + sin(a) * e)], 2.6, Ink.ink) }; Draw.disc(c, 10, Ink.red); Draw.disc(c, 2.5, .white) }
     /// The four parts in a row: done, now, still to come.
-    private func rail(y: Double) { let n = 4.0, w = bounds.width * 0.72, x0 = (bounds.width - w) / 2
-        for (i, p) in Self.parts.enumerated() { let done = i + 1 < part, on = i + 1 == part, r = CGRect(x: x0 + w / n * Double(i) + 6, y: y, width: w / n - 12, height: 10); (on ? Ink.coral : done ? Ink.ink : Ink.line).setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill(); write(done ? p.0 + "  ✓" : p.0, in: CGRect(x: r.minX, y: r.maxY + 8, width: r.width, height: 30), size: 20, weight: on ? 750 : 550, color: on || done ? Ink.ink : Ink.soft, lines: 1) }
+    private func rail(y: Double) { let n: Double = 4, full: Double = Double(bounds.width), w: Double = full * 0.72, x0: Double = (full - w) / 2
+        for (i, p) in Self.parts.enumerated() { let done = i + 1 < part, on = i + 1 == part, left: Double = x0 + w / n * Double(i) + 6, r = CGRect(x: left, y: y, width: w / n - 12, height: 10); (on ? Ink.coral : done ? Ink.ink : Ink.line).setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill(); write(done ? p.0 + "  ✓" : p.0, in: CGRect(x: r.minX, y: r.maxY + 8, width: r.width, height: 30), size: 20, weight: on ? 750 : 550, color: on || done ? Ink.ink : Ink.soft, lines: 1) }
         write("Esc stops", in: CGRect(x: x0, y: y + 66, width: w, height: 26), size: 18, weight: 450, color: Ink.soft, lines: 1) }
     /// Shows what to do, with Look's own eyes doing it.
     private func picture(_ r: CGRect) { let t = now, c = CGPoint(x: r.midX, y: r.midY)
