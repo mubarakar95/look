@@ -86,7 +86,7 @@ The nose wobble in this test (0.044 cm a picture) was measured on one real perso
 
 Typing with the big letters: 98%, 88% and 86% of letters right at misses of 1.5, 2.4 and 3 cm, about 40 letters a minute.
 
-The other pages have no word help, so the eyes and a head turn have to find the exact key. At a miss of 1.5 to 2.4 cm that worked in about 9 of 10 tries. With eyes only, the dial goes wrong in about a quarter of tries at 2.4 cm.
+The other pages have no word help, so the eyes and a head turn have to find the exact key. At a miss of 1.5 to 2.4 cm that worked in about 9 of 10 tries. On the dial, a miss of 1.5 cm gave the right choice in about 19 of 20 tries. At 2.4 cm it was about 17 of 20 with the head turn, and only about 14 of 20 with eyes only.
 
 Word help put 76 of 80 common slips right and left all 1,298 names on the Mac's own list alone. English only.
 
