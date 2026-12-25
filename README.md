@@ -1,4 +1,4 @@
-![Look: use your Mac with your eyes](docs/look.png)
+[![The word Look in 3D. Its two o's are eyes that follow a glowing dot, then look at a board of buttons, pick one and press it with a long blink](docs/look.webp)](https://look.mubarakar95.workers.dev)
 
 # Look
 
@@ -24,6 +24,8 @@ Press Esc to stop at any time. The mouse always works too.
 
 **Privacy.** Each camera picture is measured and thrown away. The app has no code that goes online. If you tick "Save my practice on this Mac", small pictures of your eyes and the middle of your face stay in `~/Library/Application Support/Look/practice`.
 
+![The app's window: the word Look in 3D above three steps, Camera, Learn my eyes and Allow control](docs/start.webp)
+
 ## How it works
 
 ```mermaid
@@ -44,7 +46,8 @@ flowchart LR
 | `Sources/Check` | Tests with a drawn face, made-up gaze and real photos |
 | `training` | The trainer, written for the Mac's own graphics chip |
 | `models`, `tools/gate.py` | A record of every network, and the gate it must pass |
-| `site` | The landing page |
+| `site` | The landing page. `eyes.js` draws the 3D eyes, pixel by pixel, without any library |
+| `tools/metal.py` | Turns that drawing code into the app's, so both show the same eyes |
 
 ## How well it works
 

@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - run: python3 tools/gate.py && python3 -m unittest discover tools
+      - run: python3 tools/gate.py && python3 tools/metal.py check && python3 -m unittest discover tools
   page:
     runs-on: ubuntu-latest
     timeout-minutes: 8

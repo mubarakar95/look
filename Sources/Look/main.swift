@@ -12,7 +12,7 @@ final class Brain: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
         let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as! CGDirectDisplayID, mm = CGDisplayScreenSize(id).width; scale = Double(screen.frame.width) / (mm > 50 ? mm / 10 : 28.6); area = CGSize(width: screen.frame.width / scale, height: screen.frame.height / scale); hands = Hands(scale: scale, screen: CGRect(origin: .zero, size: screen.frame.size))
         let bar = NSMenu(), app = NSMenuItem(), sub = NSMenu(); sub.addItem(withTitle: "Quit Look", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"); app.submenu = sub; bar.addItem(app); NSApp.mainMenu = bar
         menu = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength); menu.button?.image = NSImage(systemSymbolName: "eye", accessibilityDescription: "Look"); let m = NSMenu(); m.addItem(withTitle: "Stop eye control", action: #selector(stop), keyEquivalent: "").target = self; m.addItem(withTitle: "Show Look", action: #selector(show), keyEquivalent: "").target = self; m.addItem(.separator()); m.addItem(withTitle: "Quit Look", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""); menu.menu = m
-        window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 560, height: 690), styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false); window.titlebarAppearsTransparent = true; window.titleVisibility = .hidden; window.title = "Look"; window.isReleasedWhenClosed = false; window.delegate = self; window.contentView = NSHostingView(rootView: StartView(b: self)); window.center(); if !Self.rehearsal { show() }
+        window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 580, height: min(820, screen.visibleFrame.height - 8)), styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false); window.titlebarAppearsTransparent = true; window.appearance = NSAppearance(named: .darkAqua); window.backgroundColor = Ink.night; window.isMovableByWindowBackground = true; window.titleVisibility = .hidden; window.title = "Look"; window.isReleasedWhenClosed = false; window.delegate = self; window.contentView = NSHostingView(rootView: StartView(b: self)); window.center(); if !Self.rehearsal { show() }
         camera.onEyes = { [weak self] e, t in self?.eyes(e, t) }; control = Hands.allowed(ask: false); timers.append(Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in let c = Hands.allowed(ask: false); if c != self.control { self.control = c } })
         if mouseTest { miss = 2; step = .learned }
         if CommandLine.arguments.contains("--window-check") { // does the guide really stay on the screen while another app is in front?
@@ -27,8 +27,8 @@ final class Brain: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
     // ---- every camera picture arrives here ----
     private var settle: ((EyeSample, Double) -> Void)?
     private func eyes(_ e: EyeSample?, _ t: Double) {
-        if let e { lastSeen = t; if !faceSeen { faceSeen = true }; let d = e.faceWidth < 0.075 ? "Come a little closer" : e.faceWidth > 0.19 ? "Move back a little" : ""; if d != distance { distance = d } } else if t - lastSeen > 0.6, faceSeen { faceSeen = false }
-        guard let e else { overlay?.lost = t - lastSeen > 0.6; overlay?.needsDisplay = true; return }; overlay?.lost = false
+        if let e { lastSeen = t; nose = e.nose; if let lids { openNow = lids.open(e) }; if !faceSeen { faceSeen = true }; let d = e.faceWidth < 0.075 ? "Come a little closer" : e.faceWidth > 0.19 ? "Move back a little" : ""; if d != distance { distance = d } } else if t - lastSeen > 0.6, faceSeen { faceSeen = false }
+        guard let e else { overlay?.lost = t - lastSeen > 0.6; overlay?.refresh(); return }; overlay?.lost = false
         settle?(e, t); guard step == .running, let model else { return }; let open = lids?.open(e) ?? 1; lastOpen = open; if lids != nil, blink.add(open, t) { ask(before: 0.25) } else if !blink.closed { gaze(steady.add(model.look(e), t), t, nose: e.nose) }
     }
 
@@ -79,9 +79,10 @@ final class Brain: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
         timers.append(Timer.scheduledTimer(withTimeInterval: 0.04, repeats: true) { [weak self] _ in self?.followMouse() })
         if mouseTest { timers.append(Timer.scheduledTimer(withTimeInterval: 1 / 30, repeats: true) { [weak self] _ in guard let self else { return }; let q = NSEvent.mouseLocation; self.gaze(Spot(q.x / self.scale, (self.screen.frame.height - q.y) / self.scale), CACurrentMediaTime()) }) }
     }
+    var nose = Spot(0, 0), openNow = 1.0      // for the eyes in the window
     var lessons = Lessons(), optionAt = 0.0, lastOpen = 0.0, lids: Lids?, done: [Act] = []
     /// A long blink or a tap on the Option key.
-    private func ask(before: Double = 0) { guard step == .running, let p = pilot else { return }; act(p.pressNow(before: before)); overlay?.needsDisplay = true }
+    private func ask(before: Double = 0) { guard step == .running, let p = pilot else { return }; act(p.pressNow(before: before)); overlay?.refresh() }
     private var mouse: Spot { let q = NSEvent.mouseLocation; return Spot(q.x / scale, (screen.frame.height - q.y) / scale) }
     private var lastMouse = Spot(-1, -1)
     /// The mouse always works too. Over one of Look's own buttons the click is ours; anywhere else it goes to the app below.
@@ -89,15 +90,15 @@ final class Brain: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
         guard step == .running, let p = pilot, let v = overlay, !mouseTest else { return }; let m = mouse, t = CACurrentMediaTime()
         if lastMouse.x >= 0, m.far(lastMouse) > 0.05, t - hands.lastOwn > 0.5 { held = t + 1; p.rest.clear() }; lastMouse = m
         let ours = p.mode != .point || p.button(at: m) != nil; if panel?.ignoresMouseEvents == ours { panel?.ignoresMouseEvents = !ours }
-        let on: Spot? = t < held ? m : nil; if on != v.pointer { v.pointer = on; v.needsDisplay = true }
+        let on: Spot? = t < held ? m : nil; if on != v.pointer { v.pointer = on; v.refresh() }
     }
-    private func click(_ q: Spot) { guard step == .running, let p = pilot else { return }; let t = CACurrentMediaTime(), was = p.words.text; p.clicked(q, t); held = t + 1; act(p.pick(q, t)); if p.words.text != was { NSSound(named: "Tink")?.play() }; overlay?.needsDisplay = true }
+    private func click(_ q: Spot) { guard step == .running, let p = pilot else { return }; let t = CACurrentMediaTime(), was = p.words.text; p.clicked(q, t); held = t + 1; act(p.pick(q, t)); if p.words.text != was { NSSound(named: "Tink")?.play() }; overlay?.refresh() }
     private func gaze(_ s: Spot, _ t: Double, nose: Spot? = nil) {
         guard step == .running, let p = pilot else { return }; p.watch(s, CACurrentMediaTime()); guard CACurrentMediaTime() > held else { return }; let was = p.words.text
-        act(p.add(s, t, nose: nose)); if p.words.text != was { NSSound(named: "Tink")?.play() }; overlay?.needsDisplay = true
+        act(p.add(s, t, nose: nose)); if p.words.text != was { NSSound(named: "Tink")?.play() }; overlay?.refresh()
     }
     private func act(_ acts: [Act]) { guard let p = pilot else { return }; if Self.rehearsal { done += acts; return }
-        for a in acts { switch a { case .press(let x): p.targets = []; hands.press(x); case .insert(let x): hands.insert(sentence(x)); case .scroll(let d): hands.scroll(d); case .speak(let x): hands.speak(sentence(x)); case .paused: break }; NSSound(named: "Tink")?.play() }
+        for a in acts { switch a { case .press(let x): overlay?.pulse(x.box); p.targets = []; hands.press(x); case .insert(let x): hands.insert(sentence(x)); case .scroll(let d): hands.scroll(d); case .speak(let x): hands.speak(sentence(x)); case .paused: break }; NSSound(named: "Tink")?.play() }
     }
     @objc func stop() { guard step == .running else { return }; monitors.forEach(NSEvent.removeMonitor); monitors = []; timers.dropFirst().forEach { $0.invalidate() }; timers = Array(timers.prefix(1)); panel?.orderOut(nil); panel = nil; overlay = nil; if let p = pilot { lessons = p.lessons; if !mouseTest { miss = p.miss } }; pilot = nil; step = .learned; show() }
     func windowWillClose(_ n: Notification) { if step != .running && step != .learning { NSApp.terminate(nil) } }
@@ -107,25 +108,39 @@ enum KeyWindowView { static func make(_ w: NSWindow, k: Double) -> DotsView { le
 
 struct StartView: View {
     @ObservedObject var b: Brain
+    static let paper = Color(Ink.paper), dim = Color(Ink.c(0xb5cdca)), night = Color(Ink.night), coral = Color(Ink.coral), ink = Color(Ink.ink)
+    var now: Int { b.step == .start || !b.faceSeen && b.miss == 0 ? 0 : b.miss == 0 ? 1 : b.control ? 3 : 2 }
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 16) { Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 60, height: 60); VStack(alignment: .leading, spacing: 2) { Text("Look").font(.system(size: 32, weight: .bold)); Text("Use your Mac with your eyes").font(.system(size: 17)).foregroundStyle(Color(Ink.soft)) } }.padding(.bottom, 26)
-            row("Camera", b.step == .start ? "Pictures are measured and thrown away at once. Nothing is saved or sent unless you ask." : b.faceSeen ? (b.distance.isEmpty ? "I can see your eyes." : b.distance + ".") : "I can't see your face yet.", b.step != .start && b.faceSeen) { if b.step == .start { act("Turn on") { b.turnOn() } } }
-            row("Learn my eyes", b.miss > 0 ? result : "Follow a red dot for about two minutes.", b.miss > 0) { if b.step != .start { act(b.miss > 0 ? "Again" : "Begin", plain: b.miss > 0) { b.learn() }.disabled(!b.faceSeen) } }
-            row("Allow control", b.control ? "Look can press buttons and type for you." : "macOS will ask you to turn on Look under Accessibility.", b.control) { if !b.control { act("Allow") { _ = Hands.allowed(ask: true) } } }
-            HStack { Text("Press with").font(.system(size: 18, weight: .semibold)); Spacer(); Picker("", selection: $b.byRest) { Text("Long blink or Option key").tag(false); Text("Resting my eyes").tag(true) }.labelsHidden().fixedSize() }.padding(.top, 16)
-            HStack { Text("Small buttons").font(.system(size: 18, weight: .semibold)); Spacer(); Picker("", selection: $b.headToo) { Text("Eyes, then a small head turn").tag(true); Text("Eyes only").tag(false) }.labelsHidden().fixedSize() }.padding(.top, 12)
-            Toggle(isOn: $b.keep) { VStack(alignment: .leading, spacing: 2) { Text("Save my practice on this Mac").font(.system(size: 18, weight: .semibold)); Text("Small pictures of your eyes and the middle of your face, so each new practice adds to the last three. Never sent.").font(.system(size: 14)).foregroundStyle(Color(Ink.soft)).fixedSize(horizontal: false, vertical: true) } }.toggleStyle(.checkbox).padding(.top, 14)
-            if let p = b.problem { Text(p).font(.system(size: 15, weight: .medium)).foregroundStyle(Color(Ink.red)).padding(.top, 14) }
-            Spacer(); Button { b.run() } label: { Text("Start").font(.system(size: 19, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 13).background(Color(Ink.ink).opacity(able ? 1 : 0.35)).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 8)) }.buttonStyle(.plain).disabled(!able)
-            Text(b.headToo ? "Wrong button lit up? Keep looking and turn your head a little towards the right one. Press Esc to stop." : "Stop at any time: press Esc. If it is a little off, click where you look and it learns.").font(.system(size: 14)).foregroundStyle(Color(Ink.soft)).padding(.top, 12)
-        }.padding(EdgeInsets(top: 44, leading: 34, bottom: 26, trailing: 34)).frame(width: 560, height: 690).background(Color(Ink.desk)).foregroundStyle(Color(Ink.ink)).environment(\.colorScheme, .light)
+        VStack(spacing: 0) {
+            Group { if EyesView.still { GeometryReader { g in let u = EyesScene.unit(g.size); if let i = EyesPen.shared?.picture(EyesScene(size: g.size, centre: CGPoint(x: g.size.width / 2 - 0.235 * u, y: g.size.height * 0.52), unit: u, look: SIMD3(1.4, -2.2, 2.6)), 2) { Image(decorative: i, scale: 2) } } } else if EyesPen.shared != nil { EyesView(b: b) } else { Image(nsImage: NSApp.applicationIconImage).resizable().scaledToFit().padding(50) } }
+                .frame(width: 580).frame(minHeight: 120, maxHeight: .infinity).overlay(alignment: .bottom) { LinearGradient(colors: [Self.night.opacity(0), Self.night], startPoint: .top, endPoint: .bottom).frame(height: 60).allowsHitTesting(false) }
+            VStack(alignment: .leading, spacing: 10) {
+                row(0, "Camera", b.step == .start ? "Pictures are measured and thrown away at once. Nothing is saved or sent unless you ask." : b.faceSeen ? (b.distance.isEmpty ? "I can see your eyes." : b.distance + ".") : "I can't see your face yet.", b.step != .start && b.faceSeen) { if b.step == .start { act("Turn on", now == 0) { b.turnOn() } } }
+                row(1, "Learn my eyes", b.miss > 0 ? result : "Follow a red dot for about two minutes.", b.miss > 0) { if b.step != .start { act(b.miss > 0 ? "Again" : "Begin", now == 1) { b.learn() }.disabled(!b.faceSeen).opacity(b.faceSeen ? 1 : 0.5) } }
+                row(2, "Allow control", b.control ? "Look can press buttons and type for you." : "macOS will ask you to turn on Look under Accessibility.", b.control) { if !b.control { act("Allow", now == 2) { _ = Hands.allowed(ask: true) } } }
+                VStack(spacing: 10) {
+                    pick("Press with", [("Long blink or Option", false), ("Resting my eyes", true)], $b.byRest)
+                    pick("Small buttons", [("Eyes, then head turn", true), ("Eyes only", false)], $b.headToo)
+                }.padding(.top, 8)
+                HStack(alignment: .top, spacing: 16) { VStack(alignment: .leading, spacing: 2) { Text("Save my practice on this Mac").font(Face.ui(16, 600)); Text("Small pictures of your eyes and the middle of your face, so each new practice adds to the last three. Never sent.").font(Face.ui(14)).foregroundStyle(Self.dim).fixedSize(horizontal: false, vertical: true) }; Spacer(minLength: 0); Toggle("Save my practice on this Mac", isOn: $b.keep).labelsHidden().toggleStyle(.switch).tint(Self.coral) }.padding(.vertical, 6)
+                if let p = b.problem { Label(p, systemImage: "exclamationmark.triangle.fill").font(Face.ui(15, 600)).foregroundStyle(Color(Ink.c(0xffb39f))).fixedSize(horizontal: false, vertical: true) }
+                Button { b.run() } label: { Text("Start").font(Face.ui(21, 750)).frame(maxWidth: .infinity).padding(.vertical, 14).background(able ? Self.coral : Self.paper.opacity(0.10)).foregroundStyle(able ? Self.ink : Self.dim).clipShape(RoundedRectangle(cornerRadius: 12)) }.buttonStyle(Sink()).disabled(!able)
+                Text(b.headToo ? "Wrong button lit up? Keep looking and turn your head a little towards the right one. Press Esc to stop." : "Stop at any time: press Esc. If it is a little off, click where you look and it learns.").font(Face.ui(14)).foregroundStyle(Self.dim).fixedSize(horizontal: false, vertical: true)
+            }.padding(EdgeInsets(top: 0, leading: 28, bottom: 24, trailing: 28)).fixedSize(horizontal: false, vertical: true)
+        }.frame(width: 580).frame(maxHeight: .infinity).background(Self.night).foregroundStyle(Self.paper).environment(\.colorScheme, .dark).ignoresSafeArea().animation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .spring(duration: 0.4), value: now)
     }
     var able: Bool { b.step == .learned && (b.control || b.mouseTest) }
     var result: String { let m = String(format: "%.1f cm", b.miss), low = b.lowMiss > b.miss * 1.3 ? String(format: " Bottom: %.1f cm.", b.lowMiss) : ""; return "Usual miss: \(m)." + low + (b.miss < 2 ? " That is good." : b.miss < 3.2 ? " Fine for big keys; small buttons need a second look." : " Too far. Try again with more light and a steadier head.") }
-    func row<A: View>(_ t: String, _ s: String, _ done: Bool, @ViewBuilder _ a: () -> A) -> some View { HStack(spacing: 14) { Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 23)).foregroundStyle(Color(done ? Ink.ink : Ink.line)); VStack(alignment: .leading, spacing: 3) { Text(t).font(.system(size: 18, weight: .semibold)); Text(s).font(.system(size: 15)).foregroundStyle(Color(Ink.soft)).fixedSize(horizontal: false, vertical: true) }; Spacer(minLength: 10); a() }.padding(.vertical, 15).overlay(alignment: .bottom) { Rectangle().fill(Color(Ink.line).opacity(0.6)).frame(height: 1) } }
-    func act(_ t: String, plain: Bool = false, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(.system(size: 16, weight: .semibold)).padding(.horizontal, 18).padding(.vertical, 9).background(plain ? Color.white : Color(Ink.ink)).foregroundStyle(plain ? Color(Ink.ink) : .white).clipShape(RoundedRectangle(cornerRadius: 7)) }.buttonStyle(.plain) }
+    /// The step that comes next is the only bright one.
+    func row<A: View>(_ i: Int, _ t: String, _ s: String, _ done: Bool, @ViewBuilder _ a: () -> A) -> some View { let on = now == i
+        return HStack(spacing: 14) {
+            Image(systemName: done ? "checkmark" : ["camera.fill", "eye.fill", "hand.point.up.left.fill"][i]).font(.system(size: 16, weight: .bold)).frame(width: 38, height: 38).background(done ? Color(Ink.mint) : on ? Self.coral : Self.paper.opacity(0.12), in: Circle()).foregroundStyle(done || on ? Self.ink : Self.dim).contentTransition(.symbolEffect(.replace))
+            VStack(alignment: .leading, spacing: 2) { Text(t).font(Face.ui(18, 700)); Text(s).font(Face.ui(15)).foregroundStyle(on ? Color(Ink.mint) : Self.dim).fixedSize(horizontal: false, vertical: true) }; Spacer(minLength: 8); a()
+        }.padding(.horizontal, 14).padding(.vertical, 11).background(on ? Color(Ink.glass) : Self.paper.opacity(0.05), in: RoundedRectangle(cornerRadius: 16)) }
+    func act(_ t: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(Face.ui(16, 700)).padding(.horizontal, 18).padding(.vertical, 9).background(on ? Self.coral : Self.paper.opacity(0.14), in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(on ? Self.ink : Self.paper) }.buttonStyle(Sink()) }
+    func pick(_ t: String, _ of: [(String, Bool)], _ v: Binding<Bool>) -> some View { HStack { Text(t).font(Face.ui(16, 600)); Spacer(); HStack(spacing: 3) { ForEach(of, id: \.0) { o in let on = v.wrappedValue == o.1; Button { v.wrappedValue = o.1 } label: { Text(o.0).font(Face.ui(15, on ? 700 : 500)).padding(.horizontal, 13).padding(.vertical, 7).background(on ? Color(Ink.mint) : .clear, in: RoundedRectangle(cornerRadius: 9)).foregroundStyle(on ? Self.ink : Self.paper).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) } }.padding(3).background(Self.paper.opacity(0.08), in: RoundedRectangle(cornerRadius: 12)).accessibilityElement(children: .contain).accessibilityLabel(t) } }
 }
+struct Sink: ButtonStyle { func makeBody(configuration c: Configuration) -> some View { c.label.scaleEffect(c.isPressed ? 0.96 : 1).brightness(c.isPressed ? -0.06 : 0).animation(.easeOut(duration: 0.12), value: c.isPressed) } }
 
 let app = NSApplication.shared, brain = Brain()
 /// The whole app with a drawn face instead of the camera, and nothing shown or pressed: learn, measure, type a word, press with a long blink.
@@ -145,12 +160,12 @@ final class Rehearsal { let b: Brain, reader = EyeReader(), word = Array("hi"), 
 var rehearsal: Rehearsal?
 if let i = CommandLine.arguments.firstIndex(of: "--draw") {                                  // draw each screen to a file, to check how it looks without using the screen
     let dir = CommandLine.arguments[i + 1], k = 50.0, area = CGSize(width: 28.8, height: 18), size = CGSize(width: area.width * k, height: area.height * k)
-    func save(_ v: NSView, _ n: String) { let r = v.bitmapImageRepForCachingDisplay(in: v.bounds)!; v.cacheDisplay(in: v.bounds, to: r); try! r.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(dir)/\(n).png")) }
-    func look(_ n: String, _ at: Spot, _ f: (Pilot) -> Void) { let p = Pilot(size: area, miss: 2.2), v = OverlayView(frame: CGRect(origin: .zero, size: size)); f(p); for j in 0..<20 { _ = p.add(at, Double(j) / 30) }; v.pilot = p; v.k = k; save(v, n) }
+    func save(_ v: NSView, _ n: String) { let r = v.bitmapImageRepForCachingDisplay(in: v.bounds)!; v.cacheDisplay(in: v.bounds, to: r); if let o = v as? OverlayView, let g = NSGraphicsContext(bitmapImageRep: r)?.cgContext { g.translateBy(x: 0, y: v.bounds.height); g.scaleBy(x: 1, y: -1); for l in [o.halo, o.ring, o.fill, o.dot] where !l.isHidden { g.saveGState(); g.setAlpha(CGFloat(l.opacity)); if l === o.dot { g.translateBy(x: l.position.x, y: l.position.y) }; l.render(in: g); g.restoreGState() } }; try! r.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(dir)/\(n).png")) }
+    func look(_ n: String, _ at: Spot, _ f: (Pilot) -> Void) { let p = Pilot(size: area, miss: 2.2), v = OverlayView(frame: CGRect(origin: .zero, size: size)); f(p); for j in 0..<20 { _ = p.add(at, Double(j) / 30) }; v.pilot = p; v.k = k; v.refresh(); save(v, n) }
     let t = ["Reply", "Reply all", "Forward", "Archive", "Delete"].enumerated().map { Target(id: $0, name: $1, box: CGRect(x: 8 + Double($0) * 2, y: 3, width: 1.6, height: 0.7)) }
     look("point", Spot(10.6, 4)) { $0.targets = t }; look("cards", Spot(14, 4)) { $0.go(.cards(t)) }; look("sure", Spot(23, 9)) { $0.go(.sure(t[4])) }
     look("type", Spot(11.2, 11)) { p in p.words.settle("please call my "); for c in "si" { var a = [Double](repeating: 0.004, count: Words.letters.count); a[Words.letters.firstIndex(of: c)!] = 0.9; p.words.press(a) }; p.go(.type) }
     look("finish", Spot(5, 6)) { p in p.words.settle("please call my sister "); p.go(.finish) }
-    let d = DotsView(frame: CGRect(origin: .zero, size: size)); d.k = k; d.spot = Spot(10, 9); d.shrink = 0.5; save(d, "dots"); brain.step = .ready; brain.faceSeen = true; let h = NSHostingView(rootView: StartView(b: brain)); h.frame = CGRect(x: 0, y: 0, width: 560, height: 690); let w = NSWindow(contentRect: h.frame, styleMask: .borderless, backing: .buffered, defer: false); w.contentView = h; h.layoutSubtreeIfNeeded(); save(h, "start"); exit(0)
+    let d = DotsView(frame: CGRect(origin: .zero, size: size)); d.k = k; d.spot = Spot(10, 9); d.shrink = 0.5; save(d, "dots"); brain.step = .ready; brain.faceSeen = true; let h = NSHostingView(rootView: StartView(b: brain)); h.frame = CGRect(x: 0, y: 0, width: 580, height: 820); let w = NSWindow(contentRect: h.frame, styleMask: .borderless, backing: .buffered, defer: false); w.contentView = h; h.layoutSubtreeIfNeeded(); save(h, "start"); exit(0)
 }
 app.delegate = brain; app.setActivationPolicy(Brain.rehearsal ? .accessory : .regular); if Brain.rehearsal { DispatchQueue.main.async { rehearsal = Rehearsal(brain) } }; app.run()

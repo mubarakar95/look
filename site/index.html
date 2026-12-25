@@ -4,15 +4,16 @@
 <title>Look: use your Mac with your eyes</title>
 <meta name="description" content="A free Mac app that lets you press buttons and type by looking, with the camera your Mac already has. Nothing leaves your Mac.">
 <meta property="og:title" content="Look: use your Mac with your eyes"><meta property="og:description" content="Your eyes get close, a small head turn picks the button, a long blink presses it."><meta property="og:image" content="https://look.mubarakar95.workers.dev/img/social.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0d3138"><link rel="icon" href="icon.svg"><link rel="preload" href="fonts/hyperlegible.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#0b2e35"><link rel="icon" href="icon.svg"><link rel="preload" href="fonts/hyperlegible.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css">
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-<header class="band deep top">
+<canvas id="stage" aria-hidden="true"></canvas>
+<header class="top">
   <a class="mark" href="#main"><img src="icon.svg" alt="" width="36" height="36">Look</a>
-  <nav><a href="#try">Try it</a><a href="#tests">Tests</a><a href="#install">Install</a><a href="https://github.com/mubarakar95/look">Code</a></nav>
+  <nav><a href="#how">How it works</a><a href="#try">Try it</a><a href="#tests">Tests</a><a href="https://github.com/mubarakar95/look">Code</a></nav>
 </header>
 <main id="main">
-<section class="band deep hero">
+<section class="hero">
   <svg id="word" viewBox="0 0 1206 430" aria-hidden="true">
     <path fill="#f7faf8" d="M0 20h86v304h170v82H0z"/>
     <g id="eyes"><g class="eye" data-x="424" data-y="270"><circle cx="424" cy="270" r="140" fill="#f7faf8"/><g class="pupil"><circle cx="424" cy="270" r="62" fill="#0d3138"/><circle cx="446" cy="248" r="15" fill="#f7faf8"/></g></g>
@@ -22,7 +23,18 @@
   <div class="say">
     <h1>Use your Mac with your eyes</h1>
     <div><p>Your eyes get close. A small turn of the head picks the exact button. A long blink presses it. All with the camera your Mac already has.</p>
-    <p class="go"><a class="button" href="https://github.com/mubarakar95/look/releases/latest/download/Look.dmg">Download for Mac</a><span>Free, 2.5 MB. Apple silicon, macOS 14 or later.</span></p></div>
+    <p class="go"><a class="button" href="https://github.com/mubarakar95/look/releases/latest/download/Look.dmg">Download for Mac</a><span>Free, 2.7 MB. Apple silicon, macOS 14 or later.</span></p></div>
+  </div>
+</section>
+
+<section class="story" id="how">
+  <div class="pin">
+    <div class="tell">
+      <div class="part"><h2>Your eyes get close</h2><p>A small neural network turns pictures of your eyes into a place on the screen. It learned from 37,667 photos of 15 people, then it learns you in a two-minute practice. That gets it within one or two centimetres, which can still mean several buttons.</p></div>
+      <div class="part"><h2>Your head finishes</h2><p>Wrong button lit up? Keep looking and turn your head a little towards the right one. The camera sees your nose far more steadily than your eyes. You can turn this off and use eyes only.</p></div>
+      <div class="part"><h2>A long blink presses</h2><p>Ordinary blinks do nothing, and neither does reading. A tap on the Option key works as well. Delete, Send, Buy and similar buttons ask you again first.</p></div>
+    </div>
+    <div class="board" aria-hidden="true"><div class="slab" id="slab"></div></div>
   </div>
 </section>
 
@@ -35,23 +47,14 @@
       <svg class="cross" id="cross" viewBox="-40 -40 80 80" aria-hidden="true"><g fill="none"><path stroke="#fff" stroke-width="8" d="M0-15A15 15 0 1 1 0 15 15 15 0 1 1 0-15M-24 0h13M24 0H11M0-24v13M0 24V11"/><path stroke="#d9421f" stroke-width="3.5" d="M0-15A15 15 0 1 1 0 15 15 15 0 1 1 0-15M-24 0h13M24 0H11M0-24v13M0 24V11"/></g></svg>
       <div class="tag" id="tag" aria-hidden="true"></div>
     </div>
-    <div class="play"><p id="ask">Look at <b>Archive</b>, then blink.</p><button class="button dark" id="blink" type="button">Blink</button><p id="score" role="status">Clicking on the picture blinks too.</p></div>
+    <div class="play"><svg class="pair" id="pair" viewBox="0 0 124 60" aria-hidden="true"><g class="eye" data-x="30" data-y="30"><circle cx="30" cy="30" r="29" fill="#fff"/><g class="pupil"><circle cx="30" cy="30" r="13" fill="#0d3138"/></g></g><g class="eye" data-x="94" data-y="30"><circle cx="94" cy="30" r="29" fill="#fff"/><g class="pupil"><circle cx="94" cy="30" r="13" fill="#0d3138"/></g></g></svg><p id="ask">Look at <b>Archive</b>, then blink.</p><button class="button dark" id="blink" type="button">Blink</button><p id="score" role="status">Clicking on the picture blinks too.</p></div>
     <p class="fine">A simplified drawing of what the app does. It does not use your camera.</p>
   </div>
 </section>
 
-<section class="band white">
-  <h2>How it reads you</h2>
-  <div class="steps">
-    <figure><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#cfe5dc"/><circle cx="160" cy="100" r="76" fill="#ff5a36" opacity=".28"/><g fill="#0d3138"><rect x="66" y="84" width="52" height="30" rx="7"/><rect x="134" y="84" width="52" height="30" rx="7"/><rect x="202" y="84" width="52" height="30" rx="7"/></g><circle cx="160" cy="100" r="76" fill="none" stroke="#d9421f" stroke-width="3" stroke-dasharray="7 7"/></svg><figcaption><h3>Your eyes get close</h3><p>A small neural network turns pictures of your eyes into a place on the screen. It learned from 37,667 photos of 15 people, then it learns you in a two-minute practice.</p></figcaption></figure>
-    <figure><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#cfe5dc"/><path d="M118 200c0-30 18-38 42-38s42 8 42 38z" fill="#0b262c"/><g transform="rotate(7 160 110)"><ellipse cx="164" cy="98" rx="52" ry="62" fill="#0d3138"/><circle cx="152" cy="88" r="15" fill="#f7faf8"/><circle cx="190" cy="88" r="15" fill="#f7faf8"/><circle cx="158" cy="86" r="7" fill="#0d3138"/><circle cx="196" cy="86" r="7" fill="#0d3138"/></g><path d="M112 30c30-16 72-16 100 2m0 0-6-17m6 17-18 3" fill="none" stroke="#d9421f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><figcaption><h3>Your head finishes</h3><p>Wrong button lit up? Keep looking and turn your head a little towards the right one. The camera sees your nose far more steadily than your eyes. You can turn this off and use eyes only.</p></figcaption></figure>
-    <figure><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#cfe5dc"/><path d="M58 92c24 28 60 28 84 0M178 92c24 28 60 28 84 0" fill="none" stroke="#0d3138" stroke-width="11" stroke-linecap="round"/><rect x="118" y="140" width="84" height="36" rx="9" fill="#d9421f"/><path d="m148 158 9 9 17-18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><figcaption><h3>A long blink presses</h3><p>Ordinary blinks do nothing, and neither does reading. A tap on the Option key works as well. Delete, Send, Buy and similar buttons ask you again first.</p></figcaption></figure>
-  </div>
-</section>
-
 <section class="band mint typing">
-  <div><h2>Type by looking</h2><p>Look at the letters. Near is close enough, because word help works out what you meant. In tests with made-up gaze that missed by 1.5 cm, 99% of letters came out right at about 42 letters a minute.</p><p>When you are done, put the text into any app or have your Mac say it out loud.</p></div>
-  <img src="img/type.webp" width="1440" height="900" loading="lazy" alt="Look's full-screen keyboard. The text reads: Please call my si. It offers the words sick, sit and sister.">
+  <div class="head"><h2>Type by looking</h2><div><p>Look at the letters. Near is close enough, because word help works out what you meant. In tests with made-up gaze that missed by 1.5 cm, 99% of letters came out right at about 42 letters a minute.</p><p>When you are done, put the text into any app or have your Mac say it out loud.</p></div></div>
+  <div class="typer" id="typer" role="img" aria-label="Look's keyboard in 3D. Keys go down one after another and write: Please call my sister."><div class="line" aria-hidden="true"><span id="line"></span></div><div class="keys" id="keys" aria-hidden="true"></div></div>
 </section>
 
 <section class="band white" id="tests">
@@ -63,10 +66,11 @@
   <div class="limits"><h3>What it can't do yet</h3><ul><li>The head turn has only been tested with computer-made people, not in a study with real users.</li><li>It works worse if you move to a new seat after practising. Practise again when that happens.</li><li>It can only press buttons that an app reports to macOS. Some apps and websites leave gaps.</li><li>It is not a medical device, and nobody should depend on it alone.</li></ul></div>
 </section>
 
-<section class="band deep" id="install">
+<section class="band last" id="install">
   <div class="split"><div><h2>Your camera stays yours</h2><p>Each picture is measured and thrown away at once. The app has no code that goes online, so there is nothing to send and no account to make. You can check that in the code.</p><p>If you choose to save your practice, small pictures of your eyes and the middle of your face stay in a folder on your Mac.</p></div>
   <div><h2>Install it</h2><ol><li>Open the download and drag Look into Applications.</li><li>Open Look. macOS will say it can't check the app, because it isn't registered with Apple yet.</li><li>Go to System Settings, Privacy &amp; Security, scroll down and choose Open Anyway.</li><li>Allow the camera and Accessibility, then follow the red dot for two minutes.</li></ol><p class="go"><a class="button" href="https://github.com/mubarakar95/look/releases/latest/download/Look.dmg">Download for Mac</a></p></div></div>
+  <div class="peek" id="peek"></div>
 </section>
 </main>
-<footer class="band deep foot"><p>Made by <a href="https://github.com/mubarakar95">Mubarak Abdul Rahim</a>. The code is free to use under the MIT licence. The trained eye network is for non-commercial use only, because it learned from the <a href="https://www.collaborative-ai.org/research/datasets/MPIIFaceGaze/">MPIIFaceGaze</a> photos (CC BY-NC-SA 4.0).</p></footer>
-<script src="main.js"></script>
+<footer class="band foot" id="foot"><p>Made by <a href="https://github.com/mubarakar95">Mubarak Abdul Rahim</a>. The code is free to use under the MIT licence. The trained eye network is for non-commercial use only, because it learned from the <a href="https://www.collaborative-ai.org/research/datasets/MPIIFaceGaze/">MPIIFaceGaze</a> photos (CC BY-NC-SA 4.0).</p></footer>
+<script type="module" src="main.js"></script>

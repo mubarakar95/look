@@ -3,7 +3,7 @@
 # ./build.sh release  also makes out/Look.dmg to give to others
 set -eu
 cd "$(dirname "$0")"; V=$(cat VERSION); swift build -c release --product Look 2>&1 | grep -E "error:|Build complete" || true
-A=out/Look.app; rm -rf "$A" out/Look.iconset; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources" out/Look.iconset; cp "$(swift build -c release --show-bin-path)/Look" "$A/Contents/MacOS/Look"; cp Sources/GazeCore/Resources/words.txt Sources/GazeCore/Resources/eyes.bin LICENSE MODEL_CARD.md "$A/Contents/Resources/"
+A=out/Look.app; rm -rf "$A" out/Look.iconset; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources" out/Look.iconset; cp "$(swift build -c release --show-bin-path)/Look" "$A/Contents/MacOS/Look"; cp Sources/GazeCore/Resources/words.txt Sources/GazeCore/Resources/eyes.bin Sources/Look/Resources/hyperlegible.woff2 Sources/Look/Resources/FONT-LICENCE.txt LICENSE MODEL_CARD.md "$A/Contents/Resources/"
 for s in 16 32 128 256 512; do sips -z $s $s assets/icon.png --out out/Look.iconset/icon_${s}x$s.png >/dev/null; d=$((s * 2)); sips -z $d $d assets/icon.png --out out/Look.iconset/icon_${s}x$s@2x.png >/dev/null; done; iconutil -c icns out/Look.iconset -o "$A/Contents/Resources/Look.icns"; rm -r out/Look.iconset
 cat > "$A/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
